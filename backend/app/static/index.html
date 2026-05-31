@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EAARW - Enterprise Agentic AI Architecture Review Workbook</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            950: '#030712',
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155'
+                        },
+                        indigo: {
+                            500: '#6366f1',
+                            400: '#818cf8',
+                            600: '#4f46e5'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #030712;
+            color: #f3f4f6;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .glass-card-glow {
+            position: relative;
+        }
+        .glass-card-glow::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: inherit;
+            border: 1px solid transparent;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(139, 92, 246, 0.05)) border-box;
+            -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+        .glow-indigo {
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.15);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6366f1;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Auth View -->
+    <div id="auth-panel" class="flex-1 flex items-center justify-center p-4">
+        <div class="glass-card glass-card-glow p-8 rounded-2xl w-full max-w-md glow-indigo text-center">
+            <div class="mb-6 flex justify-center">
+                <div class="h-16 w-16 bg-gradient-to-tr from-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center text-3xl font-bold shadow-lg shadow-indigo-500/20">
+                    <i class="fa-solid fa-brain"></i>
+                </div>
+            </div>
+            <h1 class="text-3xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-indigo-400 bg-clip-text text-transparent mb-2">EAARW Workbook</h1>
+            <p class="text-slate-400 text-sm mb-6">Enterprise Agentic AI Architecture Review Board</p>
+
+            <div class="space-y-4 mb-6">
+                <div>
+                    <input type="text" id="auth-username" placeholder="Username" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all">
+                </div>
+                <div>
+                    <input type="password" id="auth-password" placeholder="Password" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all">
+                </div>
+                <div>
+                    <select id="auth-role" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-slate-400 focus:outline-none focus:border-indigo-500 transition-all">
+                        <option value="Admin">Super Admin</option>
+                        <option value="Architect" selected>Enterprise Architect</option>
+                        <option value="Manager">AI Engineering Manager</option>
+                        <option value="Developer">Developer</option>
+                        <option value="QA">QA Engineer</option>
+                        <option value="Support">Support Engineer</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <button onclick="handleLogin()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl transition-all shadow-lg shadow-indigo-500/10 hover:shadow-indigo-500/20">Login</button>
+                <button onclick="handleRegister()" class="w-full py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-xl transition-all">Register</button>
+            </div>
+            
+            <div class="relative flex py-2 items-center">
+                <div class="flex-grow border-t border-slate-800"></div>
+                <span class="flex-shrink mx-4 text-slate-500 text-xs uppercase">or use SSO</span>
+                <div class="flex-grow border-t border-slate-800"></div>
+            </div>
+
+            <button onclick="handleSSOLogin()" class="w-full mt-3 py-3 bg-gradient-to-r from-indigo-500/20 to-purple-600/20 hover:from-indigo-500/30 hover:to-purple-600/30 border border-indigo-500/30 text-indigo-300 font-medium rounded-xl transition-all flex items-center justify-center gap-2">
+                <i class="fa-solid fa-key"></i> Keycloak SSO Instant Login
+            </button>
+            <div id="auth-error" class="mt-4 text-red-400 text-sm hidden"></div>
+        </div>
+    </div>
+
+    <!-- Application Dashboard View -->
+    <div id="app-panel" class="flex-1 flex hidden">
+        <!-- Sidebar -->
+        <aside class="w-72 bg-slate-900 border-r border-slate-800 flex flex-col p-4">
+            <div class="flex items-center gap-3 px-3 py-4 mb-6">
+                <div class="h-10 w-10 bg-gradient-to-tr from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center text-xl font-bold">
+                    <i class="fa-solid fa-brain"></i>
+                </div>
+                <div>
+                    <h2 class="font-bold text-lg leading-tight">EAARW Platform</h2>
+                    <span class="text-xs text-slate-400">Enterprise AI SDLC</span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 px-3">Active Context</label>
+                <select id="project-selector" onchange="switchProject()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-slate-300 focus:outline-none focus:border-indigo-500">
+                    <option value="">Select Project...</option>
+                </select>
+            </div>
+
+            <nav class="flex-1 space-y-1">
+                <a href="#" onclick="showTab('dashboard')" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition-all">
+                    <i class="fa-solid fa-chart-line w-5"></i> Dashboard
+                </a>
+                <a href="#" onclick="showTab('requirements')" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition-all">
+                    <i class="fa-solid fa-file-invoice w-5"></i> Requirements
+                </a>
+                <a href="#" onclick="showTab('reviews')" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition-all">
+                    <i class="fa-solid fa-clipboard-check w-5"></i> Architecture Reviews
+                </a>
+                <a href="#" onclick="showTab('pm')" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition-all">
+                    <i class="fa-solid fa-list-check w-5"></i> Project Backlog
+                </a>
+                <a href="#" onclick="showTab('support')" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition-all">
+                    <i class="fa-solid fa-circle-exclamation w-5"></i> Support Incidents
+                </a>
+                <a href="#" onclick="showTab('admin')" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition-all">
+                    <i class="fa-solid fa-sliders w-5"></i> Config Settings
+                </a>
+                <a href="#" onclick="showTab('copilot')" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 transition-all font-medium">
+                    <i class="fa-solid fa-robot w-5"></i> AI Copilot Chat
+                </a>
+            </nav>
+
+            <div class="mt-auto pt-4 border-t border-slate-800">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                        <div class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center text-sm font-semibold" id="user-avatar">
+                            U
+                        </div>
+                        <div class="text-left">
+                            <p class="text-xs font-semibold" id="sidebar-username">User</p>
+                            <span class="text-[10px] text-slate-400" id="sidebar-role">Role</span>
+                        </div>
+                    </div>
+                    <button onclick="handleLogout()" class="text-slate-400 hover:text-red-400 p-1"><i class="fa-solid fa-right-from-bracket"></i></button>
+                </div>
+                <div class="mt-2">
+                    <select id="role-switcher" onchange="switchRole()" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-[11px] text-slate-400 focus:outline-none">
+                        <option value="Admin">Admin</option>
+                        <option value="Architect">Architect</option>
+                        <option value="Manager">Manager</option>
+                        <option value="Developer">Developer</option>
+                        <option value="QA">QA</option>
+                        <option value="Support">Support</option>
+                    </select>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 flex flex-col min-w-0 bg-slate-950 overflow-y-auto">
+            <header class="h-16 border-b border-slate-800 flex items-center justify-between px-8 bg-slate-900/50">
+                <h1 class="text-xl font-bold" id="panel-title">Dashboard Overview</h1>
+                <div class="flex items-center gap-4">
+                    <button onclick="openCreateProjectModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl transition-all text-sm"><i class="fa-solid fa-plus mr-1"></i> New Project</button>
+                </div>
+            </header>
+
+            <div class="p-8 flex-1">
+                <!-- Dashboard Tab -->
+                <div id="tab-dashboard" class="tab-panel space-y-6">
+                    <div class="grid grid-cols-4 gap-6">
+                        <div class="glass-card glass-card-glow p-6 rounded-2xl">
+                            <span class="text-slate-400 text-xs font-semibold uppercase tracking-wider">Compliance Score</span>
+                            <h3 class="text-3xl font-bold text-emerald-400 mt-2" id="stat-compliance">100/100</h3>
+                            <div class="h-1.5 w-full bg-slate-800 rounded-full mt-3 overflow-hidden">
+                                <div class="bg-emerald-500 h-full w-full" id="stat-compliance-bar"></div>
+                            </div>
+                        </div>
+                        <div class="glass-card glass-card-glow p-6 rounded-2xl">
+                            <span class="text-slate-400 text-xs font-semibold uppercase tracking-wider">Project Health</span>
+                            <h3 class="text-3xl font-bold mt-2" id="stat-health">Green</h3>
+                            <span class="text-xs text-slate-400 block mt-3">Active & Stable</span>
+                        </div>
+                        <div class="glass-card glass-card-glow p-6 rounded-2xl">
+                            <span class="text-slate-400 text-xs font-semibold uppercase tracking-wider">Sprint Velocity</span>
+                            <h3 class="text-3xl font-bold text-indigo-400 mt-2" id="stat-velocity">30 SP</h3>
+                            <span class="text-xs text-slate-400 block mt-3">Target achieved</span>
+                        </div>
+                        <div class="glass-card glass-card-glow p-6 rounded-2xl">
+                            <span class="text-slate-400 text-xs font-semibold uppercase tracking-wider">Incidents / Open Risks</span>
+                            <h3 class="text-3xl font-bold text-amber-400 mt-2" id="stat-issues">0 / 0</h3>
+                            <span class="text-xs text-slate-400 block mt-3">SLA compliant</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-6">
+                        <div class="glass-card p-6 rounded-2xl col-span-2">
+                            <h3 class="font-bold text-lg mb-4">Sprint Delivery & Health</h3>
+                            <div style="height: 250px;"><canvas id="chart-sprint"></canvas></div>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl">
+                            <h3 class="font-bold text-lg mb-4">Architecture Recommendations</h3>
+                            <div class="space-y-4">
+                                <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                                    <span class="text-[10px] text-indigo-400 font-bold uppercase block mb-1">Tech Stack Recommendation</span>
+                                    <p class="text-sm font-semibold text-slate-200" id="dash-tech-stack">Not analyzed yet</p>
+                                </div>
+                                <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                                    <span class="text-[10px] text-purple-400 font-bold uppercase block mb-1">Estimated Cloud Cost</span>
+                                    <p class="text-sm font-semibold text-slate-200" id="dash-cost">$0.00 / month</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Requirements Tab -->
+                <div id="tab-requirements" class="tab-panel hidden space-y-6">
+                    <div class="glass-card p-6 rounded-2xl">
+                        <h3 class="font-bold text-lg mb-2">Ingest Product Requirements</h3>
+                        <p class="text-slate-400 text-sm mb-4">Paste the requirement details (business goals, security rules, functional scope) below. The RAG engine will chunk and index it for future query references, and the model router will call the LLM to propose an architecture design.</p>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-2">Document Reference Name</label>
+                                <input type="text" id="req-doc-name" placeholder="e.g. BRD_V1.txt" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-2">Requirements Text Content</label>
+                                <textarea id="req-content" rows="8" placeholder="Enter Business Goals, Functional scope, Non-Functional metrics, Security parameters..." class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"></textarea>
+                            </div>
+                            <button onclick="submitRequirements()" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-microchip"></i> Analyze & Index with AI
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="req-result-card" class="glass-card p-6 rounded-2xl hidden">
+                        <h3 class="font-bold text-lg text-indigo-400 mb-3 flex items-center gap-2"><i class="fa-solid fa-circle-nodes"></i> Architecture Recommendation Output</h3>
+                        <div class="prose prose-invert max-w-none text-slate-300 bg-slate-900/40 p-4 rounded-xl border border-slate-800 overflow-x-auto text-sm" id="req-result-content"></div>
+                    </div>
+                </div>
+
+                <!-- Architecture Reviews Tab -->
+                <div id="tab-reviews" class="tab-panel hidden space-y-6">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h3 class="font-bold text-lg">Architecture Workbook Scorecard</h3>
+                            <p class="text-sm text-slate-400">Complete the governance requirements to calculate active score and trigger Temporal approval worker.</p>
+                        </div>
+                        <div class="flex gap-3">
+                            <button onclick="seedChecklist()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-xl transition-all text-sm"><i class="fa-solid fa-circle-plus mr-1"></i> Seed Architecture Checklists</button>
+                            <button onclick="submitActiveReview()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl transition-all text-sm"><i class="fa-solid fa-share-from-square mr-1"></i> Submit Review Board</button>
+                        </div>
+                    </div>
+
+                    <div id="reviews-container" class="space-y-4">
+                        <div class="text-slate-400 text-sm italic">Please seed checklists or upload requirements to generate your workbook.</div>
+                    </div>
+                </div>
+
+                <!-- Project PM Tab -->
+                <div id="tab-pm" class="tab-panel hidden space-y-6">
+                    <div class="grid grid-cols-3 gap-6">
+                        <div class="glass-card p-6 rounded-2xl col-span-2">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="font-bold text-lg">Project Backlog (User Stories & Tasks)</h3>
+                                <button onclick="createStoryModal()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg transition-all"><i class="fa-solid fa-plus mr-1"></i> Add Story</button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-sm text-slate-300">
+                                    <thead class="bg-slate-900 text-slate-400 text-xs font-bold uppercase">
+                                        <tr>
+                                            <th class="p-3">ID</th>
+                                            <th class="p-3">Title</th>
+                                            <th class="p-3">Points</th>
+                                            <th class="p-3">Priority</th>
+                                            <th class="p-3">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="backlog-table-body">
+                                        <tr><td colspan="5" class="p-4 text-center text-slate-500">No stories found. Import via Excel or add story.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="glass-card p-6 rounded-2xl space-y-6">
+                            <div>
+                                <h3 class="font-bold text-lg mb-2">Excel / CSV Data Import Engine</h3>
+                                <p class="text-xs text-slate-400 mb-4">Upload standard user stories and defects spreadsheet directly to the backlog. (Columns: type, title, description, points, status).</p>
+                                
+                                <div class="border border-dashed border-slate-800 hover:border-indigo-500 rounded-xl p-6 text-center cursor-pointer transition-all bg-slate-900/30" onclick="document.getElementById('excel-file-input').click()">
+                                    <input type="file" id="excel-file-input" class="hidden" onchange="handleExcelUpload()">
+                                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-indigo-400 mb-2"></i>
+                                    <p class="text-xs font-semibold text-slate-300" id="upload-status-text">Click to choose spreadsheet</p>
+                                    <span class="text-[10px] text-slate-500">Supports .xlsx, .csv</span>
+                                </div>
+                            </div>
+
+                            <div class="border-t border-slate-800 pt-4">
+                                <h3 class="font-bold text-sm mb-2">Active Risks (AI Identified)</h3>
+                                <div class="space-y-2" id="risks-container">
+                                    <div class="text-xs text-slate-500 italic">No risks identified. Run AI recommendations first.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Incident Tab -->
+                <div id="tab-support" class="tab-panel hidden space-y-6">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h3 class="font-bold text-lg">Incident & Support Tickets</h3>
+                            <p class="text-sm text-slate-400">Track operations and SLA compliance. Trigger RCA (Root Cause Analysis) for unresolved tickets.</p>
+                        </div>
+                        <button onclick="openIncidentModal()" class="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-medium rounded-xl transition-all text-sm"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Log Operations Incident</button>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-6">
+                        <div class="glass-card p-6 rounded-2xl col-span-2">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-sm text-slate-300">
+                                    <thead class="bg-slate-900 text-slate-400 text-xs font-bold uppercase">
+                                        <tr>
+                                            <th class="p-3">Severity</th>
+                                            <th class="p-3">Incident</th>
+                                            <th class="p-3">Status</th>
+                                            <th class="p-3">SLA Status</th>
+                                            <th class="p-3">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="incidents-table-body">
+                                        <tr><td colspan="5" class="p-4 text-center text-slate-500">No operational incidents reported.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-card p-6 rounded-2xl">
+                            <h3 class="font-bold text-base mb-3">Root Cause Analysis (RCA)</h3>
+                            <div id="rca-form" class="space-y-4 hidden">
+                                <div class="bg-slate-900/60 p-3 rounded-lg border border-slate-800">
+                                    <span class="text-[10px] text-red-400 font-bold block mb-1">RCA Ticket Target</span>
+                                    <p class="text-xs font-semibold text-slate-200" id="rca-target-title">Select an incident to review</p>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2">RCA Details</label>
+                                    <textarea id="rca-details" rows="4" placeholder="Enter root cause analysis, error trace findings, and preventive measures..." class="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none"></textarea>
+                                </div>
+                                <button onclick="submitRCA()" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition-all">Submit RCA & Resolve Incident</button>
+                            </div>
+                            <div id="rca-empty-text" class="text-xs text-slate-500 italic">Select an incident from the table to complete Root Cause Analysis.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Tab -->
+                <div id="tab-admin" class="tab-panel hidden space-y-6">
+                    <div class="glass-card p-6 rounded-2xl">
+                        <h3 class="font-bold text-lg mb-2">Dynamic Enterprise Config Settings</h3>
+                        <p class="text-slate-400 text-sm mb-6">Hot-swap underlying providers and credentials on the fly. These are persisted in SQLite, overriding `.env` values instantly without restarting the FastAPI server.</p>
+                        
+                        <div class="grid grid-cols-2 gap-8">
+                            <!-- LLM config -->
+                            <div class="space-y-4">
+                                <div class="border-b border-slate-800 pb-2">
+                                    <h4 class="font-bold text-indigo-400 text-sm"><i class="fa-solid fa-microchip mr-1"></i> LLM & Router Settings</h4>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2">Active LLM Provider</label>
+                                    <select id="config-llm-provider" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200">
+                                        <option value="ollama">Ollama (Local Models)</option>
+                                        <option value="openai">OpenAI (GPT-4)</option>
+                                        <option value="gemini">Gemini Pro</option>
+                                        <option value="claude">Claude 3.5 Sonnet</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2">Ollama Host URL</label>
+                                    <input type="text" id="config-ollama-url" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2">OpenAI API Key</label>
+                                    <input type="password" id="config-openai-key" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200" placeholder="••••••••">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2">Gemini API Key</label>
+                                    <input type="password" id="config-gemini-key" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200" placeholder="••••••••">
+                                </div>
+                            </div>
+
+                            <!-- Vector and Storage config -->
+                            <div class="space-y-4">
+                                <div class="border-b border-slate-800 pb-2">
+                                    <h4 class="font-bold text-violet-400 text-sm"><i class="fa-solid fa-database mr-1"></i> RAG & Storage Settings</h4>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2">Active Vector Database</label>
+                                    <select id="config-vector-db" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200">
+                                        <option value="faiss">Local FAISS (Out-of-the-box)</option>
+                                        <option value="qdrant">Qdrant Database Cluster</option>
+                                        <option value="pinecone">Pinecone Vector DB Cloud</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2">Active Storage Provider</label>
+                                    <select id="config-storage-provider" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200">
+                                        <option value="minio">MinIO Object Storage (Default)</option>
+                                        <option value="s3">AWS S3 Bucket</option>
+                                        <option value="azure">Azure Blob Storage</option>
+                                        <option value="gcs">Google Cloud Storage (GCS)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2">MinIO Access / S3 Key ID</label>
+                                    <input type="text" id="config-storage-key" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2">MinIO Secret / S3 Secret Key</label>
+                                    <input type="password" id="config-storage-secret" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200" placeholder="••••••••">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-8 pt-4 border-t border-slate-800 flex justify-end">
+                            <button onclick="saveAdminSettings()" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl transition-all"><i class="fa-solid fa-floppy-disk mr-1"></i> Save Config Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Copilot Chat Tab -->
+                <div id="tab-copilot" class="tab-panel hidden flex flex-col h-[550px] glass-card rounded-2xl overflow-hidden">
+                    <div class="bg-slate-900/60 border-b border-slate-800 px-6 py-4 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="h-8 w-8 bg-indigo-600/20 text-indigo-400 rounded-lg flex items-center justify-center"><i class="fa-solid fa-robot"></i></div>
+                            <div>
+                                <h4 class="font-bold text-sm">EAARW AI Copilot</h4>
+                                <span class="text-[10px] text-slate-400">RAG Context Enabled</span>
+                            </div>
+                        </div>
+                        <span class="text-xs px-2.5 py-1 bg-emerald-500/10 text-emerald-400 rounded-full border border-emerald-500/20">Operational</span>
+                    </div>
+
+                    <!-- Chat output -->
+                    <div class="flex-1 p-6 overflow-y-auto space-y-4" id="chat-messages-container">
+                        <div class="flex gap-3 max-w-[80%]">
+                            <div class="h-8 w-8 bg-indigo-600/20 text-indigo-400 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"><i class="fa-solid fa-robot"></i></div>
+                            <div class="bg-slate-900/50 p-4 rounded-2xl border border-slate-800 text-sm">
+                                Hello! I am your Architecture Copilot. Ask me anything about the requirements, tech stack recommendations, or tell me to perform actions like:
+                                <ul class="list-disc ml-5 mt-2 space-y-1 text-slate-400">
+                                    <li>"Suggest tech stack based on project requirements"</li>
+                                    <li>"Review current sprint risks"</li>
+                                    <li>"Create task named: Perform API Security Review"</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat input -->
+                    <div class="border-t border-slate-800 p-4 flex gap-3 bg-slate-900/30">
+                        <input type="text" id="chat-prompt-input" onkeydown="if(event.key==='Enter') sendChatMessage()" placeholder="Type a message or command (e.g. create task for code audit)..." class="flex-grow bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+                        <button onclick="sendChatMessage()" class="h-11 w-11 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl flex items-center justify-center transition-all flex-shrink-0"><i class="fa-solid fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Create Project Modal -->
+    <div id="create-project-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="glass-card glass-card-glow p-6 rounded-2xl w-full max-w-md">
+            <h3 class="font-bold text-lg mb-4">Create New Project</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-2">Project Name</label>
+                    <input type="text" id="modal-project-name" placeholder="e.g. AI-Search-Service" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-slate-200">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-2">Project Description</label>
+                    <textarea id="modal-project-desc" rows="3" placeholder="Provide project overview goals..." class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-slate-200"></textarea>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end gap-3">
+                <button onclick="closeCreateProjectModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm rounded-xl">Cancel</button>
+                <button onclick="saveProject()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm rounded-xl">Save Project</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Incident Modal -->
+    <div id="create-incident-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="glass-card p-6 rounded-2xl w-full max-w-md">
+            <h3 class="font-bold text-lg mb-4">Log Support Incident</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-2">Incident Title</label>
+                    <input type="text" id="modal-inc-title" placeholder="e.g. Memory leak on inference endpoint" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-slate-200">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-2">Severity</label>
+                    <select id="modal-inc-severity" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-slate-200">
+                        <option value="P1">P1 (Critical - Down time)</option>
+                        <option value="P2">P2 (High - Core feature degraded)</option>
+                        <option value="P3" selected>P3 (Medium - Moderate impact)</option>
+                        <option value="P4">P4 (Low - Minor request)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-2">Description</label>
+                    <textarea id="modal-inc-desc" rows="3" placeholder="Enter error trace details and affected systems..." class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-slate-200"></textarea>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end gap-3">
+                <button onclick="closeIncidentModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm rounded-xl">Cancel</button>
+                <button onclick="saveIncident()" class="px-4 py-2 bg-red-600 hover:bg-red-500 text-white text-sm rounded-xl">Log Incident</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Story Modal -->
+    <div id="create-story-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="glass-card p-6 rounded-2xl w-full max-w-md">
+            <h3 class="font-bold text-lg mb-4">Add User Story</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-2">Story Title</label>
+                    <input type="text" id="modal-story-title" placeholder="e.g. Implement MFA authentication check" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-slate-200">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-2">Points</label>
+                    <input type="number" id="modal-story-points" value="3" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-slate-200">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-2">Priority</label>
+                    <select id="modal-story-priority" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-slate-200">
+                        <option value="High">High</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-2">Description</label>
+                    <textarea id="modal-story-desc" rows="3" placeholder="As a user... I want to..." class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-slate-200"></textarea>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end gap-3">
+                <button onclick="closeStoryModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm rounded-xl">Cancel</button>
+                <button onclick="saveUserStory()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm rounded-xl">Add Story</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SPA Application Javascript logic -->
+    <script>
+        let token = localStorage.getItem("token") || "";
+        let userRole = localStorage.getItem("role") || "";
+        let username = localStorage.getItem("username") || "";
+        let currentProjectId = null;
+        let selectedIncidentId = null;
+        let chartInstance = null;
+
+        // API base URL
+        const API_URL = window.location.origin + "/api/v1";
+
+        window.onload = function() {
+            if (token) {
+                showAppPanel();
+            } else {
+                showAuthPanel();
+            }
+        };
+
+        function showAuthPanel() {
+            document.getElementById("auth-panel").classList.remove("hidden");
+            document.getElementById("app-panel").classList.add("hidden");
+        }
+
+        function showAppPanel() {
+            document.getElementById("auth-panel").classList.add("hidden");
+            document.getElementById("app-panel").classList.remove("hidden");
+            
+            document.getElementById("sidebar-username").innerText = username;
+            document.getElementById("sidebar-role").innerText = userRole;
+            document.getElementById("user-avatar").innerText = username.charAt(0).toUpperCase();
+            document.getElementById("role-switcher").value = userRole;
+            
+            loadOrganizationsAndProjects();
+            showTab("dashboard");
+        }
+
+        function handleLogout() {
+            token = "";
+            userRole = "";
+            username = "";
+            localStorage.clear();
+            showAuthPanel();
+        }
+
+        async function handleLogin() {
+            const user = document.getElementById("auth-username").value;
+            const pass = document.getElementById("auth-password").value;
+            const role = document.getElementById("auth-role").value;
+            const errDiv = document.getElementById("auth-error");
+
+            if (!user || !pass) {
+                errDiv.innerText = "Please fill in all credentials.";
+                errDiv.classList.remove("hidden");
+                return;
+            }
+
+            try {
+                // To support out-of-the-box register-less dev run, we first register, then log in
+                await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: user, email: `${user}@eaarw.com`, password: pass, role: role })
+                });
+            } catch(e) {}
+
+            try {
+                const formData = new URLSearchParams();
+                formData.append('username', user);
+                formData.append('password', pass);
+
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    token = data.access_token;
+                    userRole = data.role || role;
+                    username = user;
+                    localStorage.setItem("token", token);
+                    localStorage.setItem("role", userRole);
+                    localStorage.setItem("username", username);
+                    showAppPanel();
+                } else {
+                    const data = await response.json();
+                    errDiv.innerText = data.detail || "Authentication failed.";
+                    errDiv.classList.remove("hidden");
+                }
+            } catch (err) {
+                errDiv.innerText = "Network connection failed.";
+                errDiv.classList.remove("hidden");
+            }
+        }
+
+        async function handleRegister() {
+            const user = document.getElementById("auth-username").value;
+            const pass = document.getElementById("auth-password").value;
+            const role = document.getElementById("auth-role").value;
+            const errDiv = document.getElementById("auth-error");
+
+            if (!user || !pass) {
+                errDiv.innerText = "Enter registration credentials.";
+                errDiv.classList.remove("hidden");
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: user, email: `${user}@eaarw.com`, password: pass, role: role })
+                });
+
+                if (response.ok) {
+                    errDiv.innerText = "Registration complete. Please click Login.";
+                    errDiv.classList.remove("text-red-400");
+                    errDiv.classList.add("text-green-400");
+                    errDiv.classList.remove("hidden");
+                } else {
+                    const data = await response.json();
+                    errDiv.innerText = data.detail || "Registration failed.";
+                    errDiv.classList.remove("hidden");
+                }
+            } catch (e) {
+                errDiv.innerText = "Connection error.";
+                errDiv.classList.remove("hidden");
+            }
+        }
+
+        async function handleSSOLogin() {
+            const user = document.getElementById("auth-username").value || "keycloak_admin";
+            const role = document.getElementById("auth-role").value;
+            
+            try {
+                const response = await fetch(`${API_URL}/auth/sso`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: user, role: role })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    token = data.access_token;
+                    userRole = data.role;
+                    username = user;
+                    localStorage.setItem("token", token);
+                    localStorage.setItem("role", userRole);
+                    localStorage.setItem("username", username);
+                    showAppPanel();
+                }
+            } catch(e) {
+                alert("SSO Mock error: " + e.message);
+            }
+        }
+
+        function switchRole() {
+            const select = document.getElementById("role-switcher");
+            userRole = select.value;
+            localStorage.setItem("role", userRole);
+            document.getElementById("sidebar-role").innerText = userRole;
+            // Reload active tab contents to enforce RBAC in views
+            refreshActiveTab();
+        }
+
+        async function loadOrganizationsAndProjects() {
+            try {
+                // Ensure default Organization exists
+                const headers = { 'Authorization': `Bearer ${token}` };
+                let orgs = await (await fetch(`${API_URL}/projects/organizations`, { headers })).json();
+                
+                if (orgs.length === 0) {
+                    await fetch(`${API_URL}/projects/organizations`, {
+                        method: 'POST',
+                        headers: { ...headers, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name: "Default Enterprise Org", description: "Primary root organization" })
+                    });
+                    orgs = await (await fetch(`${API_URL}/projects/organizations`, { headers })).json();
+                }
+
+                // Load Projects
+                const projects = await (await fetch(`${API_URL}/projects`, { headers })).json();
+                const selector = document.getElementById("project-selector");
+                selector.innerHTML = '<option value="">Select Project...</option>';
+                
+                projects.forEach(p => {
+                    const opt = document.createElement("option");
+                    opt.value = p.id;
+                    opt.innerText = p.name;
+                    selector.appendChild(opt);
+                });
+
+                if (projects.length > 0) {
+                    if (!currentProjectId) {
+                        currentProjectId = projects[0].id;
+                        selector.value = currentProjectId;
+                    }
+                    loadProjectData();
+                }
+            } catch(e) {
+                console.error("Failed to load organizations/projects", e);
+            }
+        }
+
+        function switchProject() {
+            currentProjectId = document.getElementById("project-selector").value;
+            loadProjectData();
+        }
+
+        async function loadProjectData() {
+            if (!currentProjectId) return;
+            const headers = { 'Authorization': `Bearer ${token}` };
+
+            try {
+                const proj = await (await fetch(`${API_URL}/projects/${currentProjectId}`, { headers })).json();
+                
+                // Set dashboard figures
+                document.getElementById("stat-compliance").innerText = proj.compliance_score + "/100";
+                document.getElementById("stat-compliance-bar").style.width = proj.compliance_score + "%";
+                document.getElementById("stat-health").innerText = proj.health_status;
+                
+                // Colorize Health metric
+                const healthEl = document.getElementById("stat-health");
+                healthEl.className = "text-3xl font-bold mt-2";
+                if (proj.health_status === "Red") healthEl.classList.add("text-red-400");
+                else if (proj.health_status === "Amber") healthEl.classList.add("text-amber-400");
+                else healthEl.classList.add("text-emerald-400");
+
+                // Config labels
+                document.getElementById("dash-tech-stack").innerText = proj.tech_stack || "Not analyzed yet";
+                document.getElementById("dash-cost").innerText = "$" + (proj.estimated_cost || 0.00).toFixed(2) + " / month";
+
+                // Load incidents count
+                const incidents = await (await fetch(`${API_URL}/support/incidents/${currentProjectId}`, { headers })).json();
+                const risks = await (await fetch(`${API_URL}/projects/${currentProjectId}/risks`, { headers })).json();
+                document.getElementById("stat-issues").innerText = `${incidents.length} / ${risks.length}`;
+
+                refreshActiveTab();
+                renderSprintChart();
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        function showTab(tabName) {
+            // Hide all tab panels
+            document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+            // De-select all nav items
+            document.querySelectorAll(".nav-item").forEach(i => {
+                i.classList.remove("bg-slate-800/80", "text-white");
+                i.classList.add("text-slate-400");
+            });
+
+            // Show selected tab
+            document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+            
+            // Set header title
+            const headersMap = {
+                dashboard: "Executive Portfolio & Project Dashboard",
+                requirements: "RAG Requirements Engineering Panel",
+                reviews: "Architecture Governance Review Workbook",
+                pm: "Delivery Backlog & Risk Analytics",
+                support: "Incident Tracking & Problem RCA Board",
+                admin: "Runtime Dynamic Config settings",
+                copilot: "Agentic AI Architecture Copilot"
+            };
+            document.getElementById("panel-title").innerText = headersMap[tabName];
+
+            // Refresh loaded data for that view
+            refreshActiveTab();
+        }
+
+        function refreshActiveTab() {
+            const visiblePanel = document.querySelector(".tab-panel:not(.hidden)");
+            if (!visiblePanel) return;
+            
+            const tabId = visiblePanel.id;
+            if (tabId === "tab-reviews") {
+                loadReviewsTab();
+            } else if (tabId === "tab-pm") {
+                loadBacklogTab();
+            } else if (tabId === "tab-support") {
+                loadIncidentsTab();
+            } else if (tabId === "tab-admin") {
+                loadAdminSettingsTab();
+            }
+        }
+
+        // Requirements Ingestion
+        async function submitRequirements() {
+            const docName = document.getElementById("req-doc-name").value;
+            const content = document.getElementById("req-content").value;
+            
+            if (!currentProjectId) {
+                alert("Please select or create a project context first!");
+                return;
+            }
+            if (!docName || !content) {
+                alert("All requirements fields are mandatory.");
+                return;
+            }
+
+            const loader = document.getElementById("req-result-card");
+            loader.classList.remove("hidden");
+            document.getElementById("req-result-content").innerHTML = '<div class="flex items-center gap-2"><i class="fa-solid fa-spinner animate-spin"></i> Embedding document chunks in Vector DB and invoking model router...</div>';
+
+            try {
+                const response = await fetch(`${API_URL}/requirements/submit`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ project_id: currentProjectId, doc_name: docName, content: content })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById("req-result-content").innerText = data.ai_analysis;
+                    loadProjectData(); // Refresh stack details
+                } else {
+                    document.getElementById("req-result-content").innerText = "Error analyzing requirements.";
+                }
+            } catch(e) {
+                document.getElementById("req-result-content").innerText = "Network request failed.";
+            }
+        }
+
+        // Review checklists logic
+        async function loadReviewsTab() {
+            if (!currentProjectId) return;
+            const headers = { 'Authorization': `Bearer ${token}` };
+            
+            try {
+                const checklists = await (await fetch(`${API_URL}/reviews/${currentProjectId}`, { headers })).json();
+                const container = document.getElementById("reviews-container");
+                container.innerHTML = "";
+
+                if (checklists.length === 0) {
+                    container.innerHTML = `<div class="text-slate-400 text-sm italic">No checklists active. Please click 'Seed Architecture Checklists' above.</div>`;
+                    return;
+                }
+
+                checklists.forEach(c => {
+                    const card = document.createElement("div");
+                    card.className = "glass-card p-5 rounded-2xl border-l-4 border-l-indigo-500 space-y-3";
+                    
+                    const header = `
+                        <div class="flex justify-between items-center border-b border-slate-800 pb-2 mb-3">
+                            <div>
+                                <h4 class="font-bold text-sm text-slate-100">${c.name}</h4>
+                                <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider bg-slate-900 px-2 py-0.5 rounded-md border border-slate-800 mt-1 inline-block">${c.category}</span>
+                            </div>
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded-full ${c.status === 'Approved' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'}">${c.status}</span>
+                        </div>
+                    `;
+
+                    let itemsHtml = '<div class="space-y-2">';
+                    c.items.forEach(item => {
+                        itemsHtml += `
+                            <div class="flex items-center gap-3 py-1.5 px-3 rounded-lg hover:bg-slate-900/30">
+                                <input type="checkbox" ${item.is_checked ? 'checked' : ''} onchange="toggleItem(${item.id}, this.checked)" class="h-4 w-4 rounded border-slate-800 text-indigo-600 focus:ring-indigo-500 bg-slate-900">
+                                <span class="text-xs ${item.is_checked ? 'line-through text-slate-500' : 'text-slate-300'}">${item.question}</span>
+                            </div>
+                        `;
+                    });
+                    itemsHtml += '</div>';
+
+                    card.innerHTML = header + itemsHtml;
+                    container.appendChild(card);
+                });
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        async function seedChecklist() {
+            if (!currentProjectId) return;
+            const headers = { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
+            
+            try {
+                // Seed requirement checklist
+                await fetch(`${API_URL}/reviews/seed`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        project_id: currentProjectId,
+                        name: "Architecture & Agent Readiness review",
+                        category: "Architecture",
+                        questions: [
+                            "Has dynamic LLM Router fallback logic been validated?",
+                            "Are the prompt injection and model toxicity guards configured?",
+                            "Is Gdrant/FAISS similarity vector index backup routine configured?",
+                            "Is OAuth2 SSO Keycloak authentication mapped to correct RBAC roles?",
+                            "Is Temporal workflow orchestrator configured for rollback support?"
+                        ]
+                    })
+                });
+
+                // Seed security checklist
+                await fetch(`${API_URL}/reviews/seed`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        project_id: currentProjectId,
+                        name: "Production Readiness and Operations",
+                        category: "Readiness",
+                        questions: [
+                            "Is Prometheus /metrics telemetry scraper configured?",
+                            "Are API version headers included in response headers?",
+                            "Is memory caching using Redis active?",
+                            "Has load capacity run simulated k6 runs?",
+                            "Is Blue-Green canary rollback workflow validated?"
+                        ]
+                    })
+                });
+
+                loadReviewsTab();
+                loadProjectData();
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        async function toggleItem(itemId, checkState) {
+            try {
+                await fetch(`${API_URL}/reviews/toggle-item/${itemId}?is_checked=${checkState}`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                loadProjectData();
+                loadReviewsTab();
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        async function submitActiveReview() {
+            if (!currentProjectId) return;
+            const headers = { 'Authorization': `Bearer ${token}` };
+            
+            try {
+                const checklists = await (await fetch(`${API_URL}/reviews/${currentProjectId}`, { headers })).json();
+                if (checklists.length === 0) {
+                    alert("Please seed checklist items first!");
+                    return;
+                }
+                
+                // Submit first checklist
+                const response = await fetch(`${API_URL}/reviews/submit-review/${checklists[0].id}`, {
+                    method: 'POST',
+                    headers
+                });
+                
+                const data = await response.json();
+                alert(`Architecture Review Submitted!\nCompliance Score: ${data.score}%\nDecision: ${data.decision}\nWorkflow orchestrator ID (Temporal): ${data.workflow_id}`);
+                loadProjectData();
+                loadReviewsTab();
+            } catch(e) {
+                alert("Review submission failed: " + e.message);
+            }
+        }
+
+        // Backlog management
+        async function loadBacklogTab() {
+            if (!currentProjectId) return;
+            const headers = { 'Authorization': `Bearer ${token}` };
+
+            try {
+                const stories = await (await fetch(`${API_URL}/projects/${currentProjectId}/stories`, { headers })).json();
+                const tbody = document.getElementById("backlog-table-body");
+                tbody.innerHTML = "";
+
+                if (stories.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-500">No stories found. Import via Excel or click Add Story.</td></tr>`;
+                } else {
+                    stories.forEach(s => {
+                        const tr = document.createElement("tr");
+                        tr.className = "border-b border-slate-900 hover:bg-slate-900/10";
+                        tr.innerHTML = `
+                            <td class="p-3 text-xs font-bold text-slate-500">STORY-${s.id}</td>
+                            <td class="p-3">
+                                <p class="text-xs font-semibold text-slate-200">${s.title}</p>
+                                <span class="text-[10px] text-slate-400">${s.description || ""}</span>
+                            </td>
+                            <td class="p-3 text-xs font-semibold text-indigo-400">${s.points} SP</td>
+                            <td class="p-3 text-xs font-semibold">${s.priority}</td>
+                            <td class="p-3">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${s.status === 'Done' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'}">${s.status}</span>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+
+                // Load Risks
+                const risks = await (await fetch(`${API_URL}/projects/${currentProjectId}/risks`, { headers })).json();
+                const riskDiv = document.getElementById("risks-container");
+                riskDiv.innerHTML = "";
+                
+                if (risks.length === 0) {
+                    riskDiv.innerHTML = `<div class="text-xs text-slate-500 italic">No risks identified. Run AI recommendations first.</div>`;
+                } else {
+                    risks.forEach(r => {
+                        const rcard = document.createElement("div");
+                        rcard.className = "bg-slate-900/60 p-3 rounded-lg border border-slate-800 flex justify-between items-center";
+                        rcard.innerHTML = `
+                            <div>
+                                <h5 class="text-xs font-bold text-slate-200">${r.title}</h5>
+                                <p class="text-[10px] text-slate-400 mt-1">${r.description || ""}</p>
+                            </div>
+                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded uppercase ${r.likelihood === 'High' ? 'bg-red-500/20 text-red-300' : 'bg-amber-500/20 text-amber-300'}">${r.likelihood}</span>
+                        `;
+                        riskDiv.appendChild(rcard);
+                    });
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        async function handleExcelUpload() {
+            const fileInput = document.getElementById("excel-file-input");
+            if (fileInput.files.length === 0) return;
+
+            const file = fileInput.files[0];
+            const statusText = document.getElementById("upload-status-text");
+            statusText.innerText = "Importing spreadsheet...";
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            try {
+                const response = await fetch(`${API_URL}/projects/${currentProjectId}/upload`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    alert(`Import Complete!\nSuccessfully imported ${data.imported} stories/defects.\nErrors encountered: ${data.errors.length}`);
+                    loadBacklogTab();
+                    loadProjectData();
+                } else {
+                    alert("Import failed. Ensure columns are: type, title, description, points, status.");
+                }
+            } catch(e) {
+                alert("Network error: " + e.message);
+            } finally {
+                statusText.innerText = "Click to choose spreadsheet";
+                fileInput.value = "";
+            }
+        }
+
+        // Project Modals
+        function openCreateProjectModal() { document.getElementById("create-project-modal").classList.remove("hidden"); document.getElementById("create-project-modal").classList.add("flex"); }
+        function closeCreateProjectModal() { document.getElementById("create-project-modal").classList.add("hidden"); document.getElementById("create-project-modal").classList.remove("flex"); }
+
+        async function saveProject() {
+            const name = document.getElementById("modal-project-name").value;
+            const desc = document.getElementById("modal-project-desc").value;
+            if (!name) { alert("Project name is required."); return; }
+
+            try {
+                // Use default organization id 1
+                const headers = {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                };
+                const orgs = await (await fetch(`${API_URL}/projects/organizations`, { headers })).json();
+                const orgId = orgs[0].id;
+
+                const response = await fetch(`${API_URL}/projects`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({ org_id: orgId, name: name, description: desc })
+                });
+
+                if (response.ok) {
+                    const proj = await response.json();
+                    currentProjectId = proj.id;
+                    closeCreateProjectModal();
+                    loadOrganizationsAndProjects();
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        // Incidents Log
+        async function loadIncidentsTab() {
+            if (!currentProjectId) return;
+            const headers = { 'Authorization': `Bearer ${token}` };
+            
+            try {
+                const incidents = await (await fetch(`${API_URL}/support/incidents/${currentProjectId}`, { headers })).json();
+                const tbody = document.getElementById("incidents-table-body");
+                tbody.innerHTML = "";
+
+                if (incidents.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-500">No operational incidents reported. All systems functional.</td></tr>`;
+                } else {
+                    incidents.forEach(i => {
+                        const tr = document.createElement("tr");
+                        tr.className = "border-b border-slate-900 hover:bg-slate-900/10 cursor-pointer";
+                        tr.onclick = () => selectIncident(i.id, i.title);
+                        
+                        tr.innerHTML = `
+                            <td class="p-3">
+                                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded uppercase ${i.severity === 'P1' ? 'bg-red-600/20 text-red-400 border border-red-500/20' : 'bg-amber-600/20 text-amber-400'}">${i.severity}</span>
+                            </td>
+                            <td class="p-3">
+                                <p class="text-xs font-semibold text-slate-200">${i.title}</p>
+                                <span class="text-[10px] text-slate-400">${i.description || ""}</span>
+                            </td>
+                            <td class="p-3 text-xs">${i.status}</td>
+                            <td class="p-3">
+                                <span class="text-[10px] font-semibold ${i.sla_breached ? 'text-red-400' : 'text-slate-400'}">${i.sla_breached ? 'BREACHED' : 'COMPLIANT'}</span>
+                            </td>
+                            <td class="p-3">
+                                <button class="text-xs text-indigo-400 hover:text-indigo-300 font-semibold">RCA Review</button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        function openIncidentModal() { document.getElementById("create-incident-modal").classList.remove("hidden"); document.getElementById("create-incident-modal").classList.add("flex"); }
+        function closeIncidentModal() { document.getElementById("create-incident-modal").classList.add("hidden"); document.getElementById("create-incident-modal").classList.remove("flex"); }
+
+        async function saveIncident() {
+            const title = document.getElementById("modal-inc-title").value;
+            const severity = document.getElementById("modal-inc-severity").value;
+            const desc = document.getElementById("modal-inc-desc").value;
+            
+            if (!title) { alert("Title is mandatory."); return; }
+
+            try {
+                const response = await fetch(`${API_URL}/support/incidents`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ project_id: currentProjectId, title, severity, description: desc })
+                });
+
+                if (response.ok) {
+                    closeIncidentModal();
+                    loadIncidentsTab();
+                    loadProjectData(); // Refresh status health
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        function selectIncident(id, title) {
+            selectedIncidentId = id;
+            document.getElementById("rca-target-title").innerText = `Ticket ID: INCIDENT-${id} - "${title}"`;
+            document.getElementById("rca-form").classList.remove("hidden");
+            document.getElementById("rca-empty-text").classList.add("hidden");
+        }
+
+        async function submitRCA() {
+            const rcaDetails = document.getElementById("rca-details").value;
+            if (!rcaDetails) { alert("Please provide Root Cause details."); return; }
+
+            try {
+                const response = await fetch(`${API_URL}/support/incidents/${selectedIncidentId}/rca`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ rca: rcaDetails, status: "Resolved", sla_breached: false })
+                });
+
+                if (response.ok) {
+                    alert("RCA submitted. Incident Resolved.");
+                    document.getElementById("rca-details").value = "";
+                    document.getElementById("rca-form").classList.add("hidden");
+                    document.getElementById("rca-empty-text").classList.remove("hidden");
+                    loadIncidentsTab();
+                    loadProjectData();
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        // Admin Settings Tab
+        async function loadAdminSettingsTab() {
+            const headers = { 'Authorization': `Bearer ${token}` };
+            try {
+                const response = await fetch(`${API_URL}/admin/settings`, { headers });
+                if (response.ok) {
+                    const settings = await response.json();
+                    document.getElementById("config-llm-provider").value = settings.DEFAULT_LLM_PROVIDER || "ollama";
+                    document.getElementById("config-ollama-url").value = settings.OLLAMA_API_URL || "";
+                    document.getElementById("config-openai-key").value = settings.OPENAI_API_KEY || "";
+                    document.getElementById("config-gemini-key").value = settings.GEMINI_API_KEY || "";
+                    document.getElementById("config-vector-db").value = settings.DEFAULT_VECTOR_STORE || "faiss";
+                    document.getElementById("config-storage-provider").value = settings.STORAGE_PROVIDER || "minio";
+                    document.getElementById("config-storage-key").value = settings.MINIO_ACCESS_KEY || settings.AWS_ACCESS_KEY_ID || "";
+                    document.getElementById("config-storage-secret").value = settings.MINIO_SECRET_KEY || settings.AWS_SECRET_ACCESS_KEY || "";
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        async function saveAdminSettings() {
+            const llm = document.getElementById("config-llm-provider").value;
+            const ollamaUrl = document.getElementById("config-ollama-url").value;
+            const openaiKey = document.getElementById("config-openai-key").value;
+            const geminiKey = document.getElementById("config-gemini-key").value;
+            const vectorDb = document.getElementById("config-vector-db").value;
+            const storage = document.getElementById("config-storage-provider").value;
+            const sKey = document.getElementById("config-storage-key").value;
+            const sSecret = document.getElementById("config-storage-secret").value;
+
+            // Prepare dynamic settings payload
+            const payload = {
+                "DEFAULT_LLM_PROVIDER": llm,
+                "OLLAMA_API_URL": ollamaUrl,
+                "OPENAI_API_KEY": openaiKey,
+                "GEMINI_API_KEY": geminiKey,
+                "DEFAULT_VECTOR_STORE": vectorDb,
+                "STORAGE_PROVIDER": storage
+            };
+            
+            // Map keys
+            if (storage === "minio") {
+                payload["MINIO_ACCESS_KEY"] = sKey;
+                payload["MINIO_SECRET_KEY"] = sSecret;
+            } else {
+                payload["AWS_ACCESS_KEY_ID"] = sKey;
+                payload["AWS_SECRET_ACCESS_KEY"] = sSecret;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/admin/settings/batch`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    alert("Configurations updated instantly in Database. Services re-routed.");
+                    loadProjectData();
+                } else {
+                    alert("Error saving settings.");
+                }
+            } catch(e) {
+                alert("Connection error: " + e.message);
+            }
+        }
+
+        // Story Modal
+        function createStoryModal() { document.getElementById("create-story-modal").classList.remove("hidden"); document.getElementById("create-story-modal").classList.add("flex"); }
+        function closeStoryModal() { document.getElementById("create-story-modal").classList.add("hidden"); document.getElementById("create-story-modal").classList.remove("flex"); }
+
+        async function saveUserStory() {
+            const title = document.getElementById("modal-story-title").value;
+            const points = document.getElementById("modal-story-points").value;
+            const priority = document.getElementById("modal-story-priority").value;
+            const desc = document.getElementById("modal-story-desc").value;
+            
+            if (!title) return;
+
+            try {
+                // Ensure default sprint exists, or create one
+                const headers = { 'Authorization': `Bearer ${token}` };
+                let sprints = await (await fetch(`${API_URL}/projects/${currentProjectId}/sprints`, { headers })).json();
+                
+                if (sprints.length === 0) {
+                    await fetch(`${API_URL}/projects/${currentProjectId}/sprints`, {
+                        method: 'POST',
+                        headers: { ...headers, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name: "Sprint 1", target_velocity: 30 })
+                    });
+                    sprints = await (await fetch(`${API_URL}/projects/${currentProjectId}/sprints`, { headers })).json();
+                }
+                
+                const sprintId = sprints[0].id;
+
+                const response = await fetch(`${API_URL}/projects/${currentProjectId}/stories`, {
+                    method: 'POST',
+                    headers: {
+                        ...headers,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        sprint_id: sprintId,
+                        title,
+                        description: desc,
+                        points: parseInt(points),
+                        priority
+                    })
+                });
+
+                if (response.ok) {
+                    closeStoryModal();
+                    loadBacklogTab();
+                    loadProjectData();
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        // Chart.js Configuration
+        function renderSprintChart() {
+            const ctx = document.getElementById('chart-sprint').getContext('2d');
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Sprint 1', 'Sprint 2', 'Sprint 3', 'Sprint 4', 'Sprint 5'],
+                    datasets: [
+                        {
+                            label: 'Committed SP',
+                            data: [25, 28, 30, 32, 35],
+                            borderColor: '#818cf8',
+                            backgroundColor: 'rgba(129, 140, 248, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Delivered SP (Velocity)',
+                            data: [22, 28, 27, 30, 31],
+                            borderColor: '#34d399',
+                            backgroundColor: 'rgba(52, 211, 153, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#94a3b8' }
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#f3f4f6' } }
+                    }
+                }
+            });
+        }
+
+        // Copilot Chat Bot
+        async function sendChatMessage() {
+            const input = document.getElementById("chat-prompt-input");
+            const prompt = input.value.trim();
+            if (!prompt) return;
+
+            input.value = "";
+            const container = document.getElementById("chat-messages-container");
+            
+            // User message
+            const userMsg = document.createElement("div");
+            userMsg.className = "flex gap-3 max-w-[80%] ml-auto justify-end";
+            userMsg.innerHTML = `
+                <div class="bg-indigo-600 p-4 rounded-2xl text-sm text-white">
+                    ${prompt}
+                </div>
+            `;
+            container.appendChild(userMsg);
+            container.scrollTop = container.scrollHeight;
+
+            // Loading indicator
+            const botLoading = document.createElement("div");
+            botLoading.className = "flex gap-3 max-w-[80%]";
+            botLoading.innerHTML = `
+                <div class="h-8 w-8 bg-indigo-600/20 text-indigo-400 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"><i class="fa-solid fa-spinner animate-spin"></i></div>
+                <div class="bg-slate-900/50 p-4 rounded-2xl border border-slate-800 text-sm text-slate-400 italic">
+                    AI Copilot is analyzing queries and search matches...
+                </div>
+            `;
+            container.appendChild(botLoading);
+            container.scrollTop = container.scrollHeight;
+
+            try {
+                const response = await fetch(`${API_URL}/copilot/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ project_id: currentProjectId, prompt })
+                });
+
+                container.removeChild(botLoading);
+
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    // Bot response
+                    const botMsg = document.createElement("div");
+                    botMsg.className = "flex gap-3 max-w-[80%]";
+                    
+                    let actionsHtml = "";
+                    if (data.actions_executed.length > 0) {
+                        actionsHtml = `<div class="mt-2 pt-2 border-t border-slate-800 text-xs text-indigo-300 font-bold"><i class="fa-solid fa-circle-check"></i> Executed: ${data.actions_executed.join(", ")}</div>`;
+                        // Reload data in background
+                        loadBacklogTab();
+                        loadProjectData();
+                    }
+
+                    // Format markdown headers, lists into HTML
+                    let htmlText = data.response
+                        .replace(/### (.*)/g, '<h4 class="font-bold text-slate-100 mt-2 mb-1">$1</h4>')
+                        .replace(/\* \*\*(.*?)\*\*/g, '<li><strong>$1</strong>')
+                        .replace(/\* (.*)/g, '<li>$1</li>')
+                        .replace(/#### (.*)/g, '<h5 class="font-bold text-indigo-400 mt-2">$1</h5>')
+                        .replace(/\| (.*) \|/g, '<div class="text-xs text-slate-400">$1</div>');
+
+                    botMsg.innerHTML = `
+                        <div class="h-8 w-8 bg-indigo-600/20 text-indigo-400 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"><i class="fa-solid fa-robot"></i></div>
+                        <div class="bg-slate-900/50 p-4 rounded-2xl border border-slate-800 text-sm">
+                            ${htmlText}
+                            ${actionsHtml}
+                        </div>
+                    `;
+                    container.appendChild(botMsg);
+                } else {
+                    const errorMsg = document.createElement("div");
+                    errorMsg.className = "flex gap-3 max-w-[80%]";
+                    errorMsg.innerHTML = `
+                        <div class="h-8 w-8 bg-red-600/20 text-red-400 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        <div class="bg-slate-900/50 p-4 rounded-2xl border border-slate-800 text-sm text-red-400">
+                            Failed to generate response.
+                        </div>
+                    `;
+                    container.appendChild(errorMsg);
+                }
+            } catch(e) {
+                container.removeChild(botLoading);
+                const errorMsg = document.createElement("div");
+                errorMsg.className = "flex gap-3 max-w-[80%]";
+                errorMsg.innerHTML = `
+                    <div class="h-8 w-8 bg-red-600/20 text-red-400 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div class="bg-slate-900/50 p-4 rounded-2xl border border-slate-800 text-sm text-red-400">
+                        Network communication failed.
+                    </div>
+                `;
+                container.appendChild(errorMsg);
+            }
+            container.scrollTop = container.scrollHeight;
+        }
+    </script>
+</body>
+</html>
