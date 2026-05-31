@@ -1,0 +1,115 @@
+# Implementation Plan: Enterprise Agentic AI Architecture Review Workbook Platform (EAARW)
+
+We will build a production-grade enterprise web application for the **Enterprise Agentic AI Architecture Review Workbook (EAARW)**. Given the environment constraints (Python 3.12 is available, but Node.js, npm, and Docker are not installed/running), we will use a pragmatic and highly effective deployment model:
+1. **Next.js & Docker Deliverables**: We will write the complete source code for the Next.js frontend (components, pages, configurations) and the Docker setup (Dockerfiles, docker-compose.yml) into the workspace so the user has the full enterprise codebase.
+2. **Runnable Local Application**: To make the app run instantly out-of-the-box on the user's machine, we will build a FastAPI backend serving a gorgeous, interactive, and fully functional Single Page Application (SPA) styled with Tailwind CSS, Lucide icons, and Chart.js. This frontend will connect to our FastAPI REST API, implementing all 10 core modules in a real, interactive manner.
+3. **Database & Services**: We will use SQLite with SQLAlchemy/SQLModel for the local database. We will mock or write lightweight local implementations for Keycloak SSO, Redis caching, RabbitMQ queue messaging, Temporal workflow orchestration, and Qdrant RAG vector search, all using clean abstractions so they can be swapped for production services by changing environment variables.
+
+---
+
+## User Review Required
+
+> [!IMPORTANT]
+> **Dynamic Runtime Architecture**
+> - **Dynamic LLM Router**: Admin settings can be updated via the UI/API at runtime (persisted in SQLite database or `settings.json`), allowing seamless switching of the active LLM provider (Ollama, OpenAI, Gemini, Claude) without server restarts.
+> - **Flexible RAG Engines**: The system provides a unified `VectorStore` interface supporting local mock Qdrant, FAISS, and Pinecone.
+> - **Unified Storage Provider Interface**: Supports MinIO (default), AWS S3, Azure Blob Storage, and Google Cloud Storage (GCS) through an abstract `StorageProvider` interface.
+> - **Configurable Database**: Supports PostgreSQL or SQLite.
+
+---
+
+## Proposed Changes
+
+We will create a structured codebase following **Domain-Driven Design (DDD)**, **Clean Architecture**, and **CQRS (Command Query Responsibility Segregation)**.
+
+```
+e:\Murugan\AI\GenTrackX\
+├── backend/
+│   ├── app/
+│   │   ├── core/           # Configuration, Security, DB session, Auth middleware
+│   │   ├── domain/         # Entities, Value Objects, Repository Interfaces
+│   │   │   └── interfaces/ # StorageProvider, VectorStore, LLMClient interfaces
+│   │   ├── application/    # CQRS Commands, Queries, Use Case Handlers, DTOs
+│   │   ├── infrastructure/ # DB Repositories, Providers (MinIO/S3, FAISS/Pinecone, LLM, Temporal)
+│   │   │   ├── storage/    # MinioProvider, S3Provider, AzureBlobProvider, GCSProvider
+│   │   │   ├── vector/     # QdrantProvider, FaissProvider, PineconeProvider
+│   │   │   └── llm/        # OllamaProvider, OpenAIProvider, AnthropicProvider, GeminiProvider
+│   │   ├── api/            # Versioned API routes (v1)
+│   │   ├── static/         # Beautiful, interactive SPA frontend
+│   │   └── main.py         # Application entry point
+│   ├── tests/              # Pytest suite
+│   ├── requirements.txt    # Python dependencies
+│   └── run.py              # Startup script with auto-setup & test user creation
+├── frontend/               # Next.js Source Code (for enterprise delivery)
+│   ├── package.json
+│   ├── tsconfig.json
+│   ├── tailwind.config.js
+│   ├── src/
+│   │   ├── app/
+│   │   ├── components/
+│   │   └── lib/
+├── docker/                 # Containerization setup
+│   ├── Dockerfile.backend
+│   ├── Dockerfile.frontend
+│   └── docker-compose.yml
+└── docs/                   # Software Architecture, DB Schema, API Design, Deployment Guide
+    ├── architecture.md
+    ├── database.md
+    ├── api.md
+    └── deployment.md
+```
+
+### 1. Configuration & Settings Engine [NEW]
+- **`backend/app/core/config.py`**: Pydantic configuration class reading from `.env`.
+- **`.env`**: Default enterprise configurations for LLM, Database, Vector DB, and Storage.
+- **Dynamic Configuration Registry**:
+  - Store runtime config overrides in the database.
+  - A singleton settings service reads configuration overrides from the database on every call, enabling instant runtime switching of providers (LLMs, Vector Stores, Storage) without restarts.
+
+### 2. Provider Implementations [NEW]
+- **Storage Interface & Implementations**:
+  - `StorageProvider` interface in domain.
+  - `MinioProvider`, `S3Provider`, `AzureBlobProvider`, and `GCSProvider` implementations in infrastructure.
+- **Vector Database Interface & Implementations**:
+  - `VectorStoreProvider` interface.
+  - `FaissProvider` (local vector similarity simulation), `PineconeProvider` (remote Client simulation), and `QdrantProvider`.
+- **LLM Interface & Implementations**:
+  - `LLMClient` interface.
+  - `OllamaProvider`, `OpenAIProvider`, `AnthropicProvider`, and `GeminiProvider`.
+
+### 3. Documentation & Specs [NEW]
+We will generate comprehensive architectural documents covering:
+- **`docs/architecture.md`**: Complete software architecture, design patterns, and runtime provider resolution.
+- **`docs/database.md`**: Database design and ER Schema detailing Organizations, Projects, Users, Sprints, Risks, Checklists, Incidents, RAG metadata, and Runtime Settings.
+- **`docs/api.md`**: OpenAPI schema details and endpoint design.
+- **`docs/deployment.md`**: Production deployment guide.
+
+### 4. FastAPI Backend [NEW]
+We will implement the FastAPI backend inside `backend/` using the DDD/CQRS patterns, incorporating:
+- API endpoint to update runtime configurations dynamically (`/api/v1/admin/settings`).
+- Complete modules for Dashboards, Requirements, Architecture reviews, Checklist engine, incident tracking, etc.
+
+### 5. Gorgeous Web UI [NEW]
+We will create `backend/app/static/index.html` as a state-of-the-art SPA. It will include an Admin Panel where the active LLM, Vector DB, and Storage Provider can be changed on the fly. The UI will instantly reflect the active provider.
+
+### 6. Next.js & Docker Deliverables [NEW]
+We will write the Next.js files and Docker files to the workspace for enterprise completeness.
+
+---
+
+## Verification Plan
+
+### Automated Tests
+We will write tests using `pytest` verifying:
+- Dynamic config switches (changing settings and asserting different providers are resolved).
+- Correct behavior of Storage and Vector providers.
+
+To run:
+```powershell
+python -m pytest backend/tests/
+```
+
+### Manual Verification
+1. Run `python backend/run.py` to start the environment.
+2. Log in, go to the Admin settings panel.
+3. Switch LLM provider dynamically, execute a Copilot chat command, and verify it uses the new model provider configuration.
