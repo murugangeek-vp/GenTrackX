@@ -11,7 +11,7 @@ This document describes the software architecture of the **Enterprise Agentic AI
 4. **Dependency Injection**: Inversion of control via FastAPI depends injections.
 
 ## Component Overview
-
+~~~~~~~~
 ```mermaid
 graph TD
     UI[HTML5 SPA / Next.js] -->|HTTPS REST| API[FastAPI Gateway]
